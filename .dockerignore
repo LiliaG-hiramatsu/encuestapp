@@ -1,0 +1,7 @@
+**/node_modules
+**/.env
+**/dist
+.git
+k8s
+backend/test
+backend/public

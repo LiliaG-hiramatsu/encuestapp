@@ -1,15 +1,13 @@
 import { model, Schema, Types } from 'mongoose';
 
-let collection = 'respuestas'
-
 let respuestaSchema = new Schema({
-    encuesta: { type: Types.ObjectId, ref: 'encuestas', required: true },
+    encuesta: { type: Types.ObjectId, ref: 'encuestas', required: true, index: true },
     respuestas: [{
-        pregunta: String,
-        respuesta: Types.Mixed // texto o arreglo si es multiple
+        _id: false,
+        pregunta: { type: Types.ObjectId, required: true },
+        respuesta: Schema.Types.Mixed // texto, o arreglo si es multiple
     }],
     fecha: { type: Date, default: Date.now }
 })
 
-let respuesta = model(collection, respuestaSchema)
-export default respuesta;
+export default model('respuestas', respuestaSchema);

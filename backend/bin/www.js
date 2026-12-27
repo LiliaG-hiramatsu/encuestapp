@@ -1,96 +1,25 @@
-//var app = require('../app');
+import 'dotenv/config';
+import mongoose from 'mongoose';
 import app from '../app.js';
-//var debug = require('debug')('encuestapp-backend:server');
-import debug from 'debug';
-//var http = require('http');
-import http from 'http';
-import { connect } from 'mongoose';
 
-
-/**
- * Get port from environment and store in Express.
- */
-
-let port = normalizePort(process.env.PORT || '8080');
-app.set('port', port);
-
-/**
- * Create HTTP server.
- */
-
-let server = http.createServer(app);
-
-/**
- * Listen on provided port, on all network interfaces.
- */
-
-let ready = () => {
-  console.log('server ready on port ' + port);
-  connect(process.env.MONGO_URI)
-    .then(() => console.log('database connected'))
-    .catch(err=> console.log(err))
-}
-
-server.listen(port, ready);
-server.on('error', onError);
-server.on('listening', onListening);
-
-/**
- * Normalize a port into a number, string, or false.
- */
-
-function normalizePort(val) {
-  let port = parseInt(val, 10);
-
-  if (isNaN(port)) {
-    // named pipe
-    return val;
-  }
-
-  if (port >= 0) {
-    // port number
-    return port;
-  }
-
-  return false;
-}
-
-/**
- * Event listener for HTTP server "error" event.
- */
-
-function onError(error) {
-  if (error.syscall !== 'listen') {
-    throw error;
-  }
-
-  let bind = typeof port === 'string'
-    ? 'Pipe ' + port
-    : 'Port ' + port;
-
-  // handle specific listen errors with friendly messages
-  switch (error.code) {
-    case 'EACCES':
-      console.error(bind + ' requires elevated privileges');
-      process.exit(1);
-      break;
-    case 'EADDRINUSE':
-      console.error(bind + ' is already in use');
-      process.exit(1);
-      break;
-    default:
-      throw error;
+for (let variable of ['MONGO_URI', 'SECRET_KEY']) {
+  if (!process.env[variable]) {
+    console.error(`Falta la variable de entorno ${variable}`);
+    process.exit(1);
   }
 }
 
-/**
- * Event listener for HTTP server "listening" event.
- */
+let port = process.env.PORT || 8080;
+app.listen(port, () => console.log('server ready on port ' + port));
 
-function onListening() {
-  let addr = server.address();
-  let bind = typeof addr === 'string'
-    ? 'pipe ' + addr
-    : 'port ' + addr.port;
-  debug('Listening on ' + bind);
+// Si la base no responde (por ejemplo, un cluster pausado), reintenta hasta conectarse
+async function conectar() {
+  try {
+    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+    console.log('database connected');
+  } catch (error) {
+    console.error('database error: ' + error.message);
+    setTimeout(conectar, 15000);
+  }
 }
+conectar();

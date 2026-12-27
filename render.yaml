@@ -1,0 +1,12 @@
+# Configuración para Render (New > Blueprint)
+services:
+  - type: web
+    name: encuestapp
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/salud
+    envVars:
+      - key: MONGO_URI
+        sync: false # Render la pide al crear el servicio
+      - key: SECRET_KEY
+        generateValue: true

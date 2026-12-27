@@ -1,134 +1,54 @@
-# 🗳️ EncuestApp - Fullstack App con CI/CD, GitOps y Kubernetes
+# EncuestApp
 
-Este proyecto es una aplicación web fullstack desarrollada con **React**, **Node.js + Express** y **MongoDB**, empaquetada en una sola imagen Docker y desplegada automáticamente en un clúster de Kubernetes usando **Jenkins**, **Helm** y **ArgoCD** siguiendo las mejores prácticas de **DevOps** y **GitOps**.
+Aplicación web para crear encuestas, compartirlas con un enlace y ver los resultados. Quienes responden no necesitan una cuenta.
 
-## 🚀 Tecnologías utilizadas
+Proyecto universitario desarrollado en equipo.
 
-### 🔧 Backend
-- Node.js + Express
-- MongoDB (Mongo Atlas)
-- Variables de entorno inyectadas con `Secret`
+## Tecnologías
 
-### 🎨 Frontend
-- React (Vite)
-- Build optimizado para producción
+- **Frontend:** React, Vite y Tailwind CSS
+- **Backend:** Node.js, Express y MongoDB (Mongoose)
+- **Infraestructura:** una sola imagen Docker en la que Express sirve la API y el frontend, con manifiestos de Kubernetes en `k8s/`
 
-### 📦 Contenedor
-- Imagen unificada: React + Express en un solo contenedor
-- Docker multi-stage build
-- Servidor Express sirve archivos estáticos del frontend + API REST
+Durante la materia, la imagen se construía y desplegaba con Jenkins, Harbor y Argo CD desde los repositorios del equipo.
 
-### ☸️ Infraestructura
-- Kubernetes (manifiestos + Helm)
-- NGINX Ingress Controller
-- Harbor como registro de imágenes
-- Jenkins para CI
-- ArgoCD para CD automatizado
-- Helm para empaquetado del despliegue
+## Desarrollo
 
-## 📁 Estructura del proyecto
-
-```
-encuestapp/
-├── backend/            # Código de Express y conexión a MongoDB
-│   ├── app.js
-│   ├── [www.js](http://www.js)          # Punto de entrada principal del servidor
-├── frontend/           # App React (Vite)
-│   ├── src/
-│   └── ...
-├── Dockerfile          # Imagen unificada multi-stage (build + serve)
-├── k8s/        # YAMLs de K8s para despliegue manual o con Helm
-│   ├── deployment.yaml
-│   ├── service.yaml
-│   ├── ingress.yaml
-│   └── secret.yaml
-├── helm/               # Helm Chart
-│   ├── Chart.yaml
-│   ├── values.yaml
-│   └── templates/
-└── Jenkinsfile         # Pipeline CI para build, test y push
-```
-
-## ⚙️ Despliegue manual (Minikube)
-
-1. **Habilitar Ingress**:
+Requiere Node.js 20.19 o superior y una base MongoDB.
 
 ```bash
-minikube addons enable ingress
-minikube tunnel
-````
+cd backend
+cp .env.example .env   # completar MONGO_URI y SECRET_KEY
+npm install
+npm run dev
+```
 
-2. **Aplicar manifiestos**:
+En otra terminal:
 
 ```bash
-kubectl apply -f k8s/
+cd frontend
+npm install
+npm run dev
 ```
 
-3. **Agregar dominio local (Windows)**:
+## Pruebas
 
-Agregar en `C:\Windows\System32\drivers\etc\hosts`:
-
-```
-<minikube-ip> encuestapp.com
-```
-
-4. **Acceder en el navegador**:
-
-```
-http://encuestapp.com
+```bash
+cd backend
+npm test
 ```
 
-## 🧪 CI/CD Pipeline
+Usan una base temporal en memoria. La primera vez se descarga MongoDB (unos 400 MB).
 
-### 🔨 Jenkins
+## Variables de entorno
 
-* `Jenkinsfile` realiza:
+| Variable | Uso |
+|---|---|
+| `MONGO_URI` | Conexión a MongoDB |
+| `SECRET_KEY` | Clave para firmar las sesiones |
+| `PORT` | Puerto del servidor (8080 por defecto) |
 
-  * Build de imagen
-  * Push a Harbor (`lilo2024/pipeline-prueba:latest`)
-  * Actualización de versión en `values.yaml`
+## Publicación
 
-### 🚢 ArgoCD
-
-* Observa cambios en el repositorio Git (modo GitOps)
-* Aplica automáticamente el Helm Chart en el clúster
-
-## 🔐 Variables de entorno
-
-Las variables sensibles como la URI de Mongo se cargan mediante Kubernetes Secrets:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: miapp-secret
-type: Opaque
-data:
-  MONGO_URI: <base64>
-```
-
-Y se inyectan en el `Deployment` como `env`.
-
-## 📦 Imagen Docker
-
-### Multi-stage para build + serve
-
-* Etapa 1: compila React (`npm run build`)
-* Etapa 2: sirve React desde Express (copiado a `/public`)
-* Backend sirve en `8080`, y enruta `/api` hacia las rutas de Express.
-
-### Comando de ejecución:
-
-```dockerfile
-CMD ["node", "www.js"]
-```
-
-## 📌 Notas finales
-
-* Asegurate de que `www.js` conecte a `process.env.LINK_DB` (si lo usás así) o ajustalo para `MONGO_URI`.
-* Si desplegás en clúster real, configurá DNS público para `encuestapp.com` y certificados TLS (Let's Encrypt + cert-manager).
-
-## ✨ Créditos
-
-Proyecto desarrollado por NimbusOps.
-Automatización y despliegue siguiendo buenas prácticas de DevOps y GitOps.
+- **Render:** `render.yaml` define el servicio. Al crearlo, Render pide `MONGO_URI` y genera `SECRET_KEY`.
+- **Kubernetes:** copiar `k8s/secret.example.yaml` como `k8s/secret.yaml`, completarlo y ejecutar `kubectl apply -f k8s/secret.yaml -f k8s/deployment.yaml -f k8s/service.yaml -f k8s/ingress.yaml`.

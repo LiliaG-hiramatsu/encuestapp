@@ -1,28 +1,22 @@
-import 'dotenv/config.js';
-import __dirname from './utils.js';
 import express from 'express';
 import path from 'path';
 import logger from 'morgan';
+import __dirname from './utils.js';
 import indexRouter from './routes/index.js';
 import errorHandler from './middlewares/errorHandler.js';
-import notFoundHandler from './middlewares/notFoundHandler.js'
-import cors from 'cors';
+import notFoundHandler from './middlewares/notFoundHandler.js';
 
 let app = express();
 
-app.set('views', path.join(__dirname, 'views'));
-app.set('view engine', 'ejs');
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Render recibe las visitas detras de un proxy
 
-app.use(logger('dev'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-app.use(cors({
-  origin: 'http://encuestapp.com',
-  credentials: true
-}));
+if (process.env.NODE_ENV !== 'test') app.use(logger('dev'));
+app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api', indexRouter);
+app.use('/api', notFoundHandler);
 
 // Catch-all para React Router
 app.get('*', (req, res) => {
@@ -30,7 +24,6 @@ app.get('*', (req, res) => {
 });
 
 app.use(notFoundHandler);
-
 app.use(errorHandler);
 
 export default app;

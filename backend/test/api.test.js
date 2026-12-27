@@ -1,0 +1,134 @@
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import mongoose from 'mongoose'
+import { MongoMemoryServer } from 'mongodb-memory-server-core'
+
+process.env.NODE_ENV = 'test'
+process.env.SECRET_KEY = 'clave-de-prueba'
+let { default: app } = await import('../app.js')
+
+let mongo, server, base, ana, beto, encuesta
+
+async function pedir(metodo, ruta, { token, body } = {}) {
+    let res = await fetch(base + ruta, {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+        body: body && JSON.stringify(body)
+    })
+    return { status: res.status, ...(await res.json()) }
+}
+
+async function crearCuenta(nombre) {
+    let datos = { email: nombre + '@example.com', password: 'contraseña-' + nombre }
+    let alta = await pedir('POST', '/auth/registro', { body: { nombre, apellido: 'Prueba', ...datos } })
+    assert.equal(alta.status, 201)
+    return (await pedir('POST', '/auth/login', { body: datos })).response.token
+}
+
+before(async () => {
+    server = app.listen(0)
+    base = `http://localhost:${server.address().port}/api`
+})
+after(async () => {
+    server.close()
+    await mongoose.disconnect()
+    await mongo?.stop()
+})
+
+test('sin base de datos responde 503 en lugar de quedarse esperando', async () => {
+    assert.equal((await pedir('GET', '/salud')).status, 200)
+    assert.equal((await pedir('GET', '/responder/' + new mongoose.Types.ObjectId())).status, 503)
+    mongo = await MongoMemoryServer.create()
+    await mongoose.connect(mongo.getUri())
+    await mongoose.model('usuarios').init()
+})
+
+test('registro y login', async () => {
+    ana = await crearCuenta('ana')
+    beto = await crearCuenta('beto')
+    let guardado = await mongoose.model('usuarios').findOne({ email: 'ana@example.com' }).select('+password')
+    assert.match(guardado.password, /^\$2b\$/)
+
+    let login = (email, password) => pedir('POST', '/auth/login', { body: { email, password } })
+    assert.equal((await login('ANA@example.com', 'contraseña-ana')).status, 200)
+    let mal = await login('ana@example.com', 'otra')
+    let inexistente = await login('nadie@example.com', 'otra')
+    assert.equal(mal.status, 401)
+    assert.deepEqual(mal, inexistente)
+    assert.equal((await login({ $ne: null }, { $ne: null })).status, 400)
+
+    let repetida = await pedir('POST', '/auth/registro', { body: { nombre: 'Ana', apellido: 'Prueba', email: 'Ana@example.com', password: 'contraseña' } })
+    assert.equal(repetida.status, 409)
+    let corta = await pedir('POST', '/auth/registro', { body: { nombre: 'Ana', apellido: 'Prueba', email: 'c@example.com', password: '123' } })
+    assert.equal(corta.message, 'La contraseña debe tener al menos 8 caracteres')
+})
+
+test('la lista de usuarios ya no es publica', async () => {
+    assert.equal((await pedir('GET', '/usuarios')).status, 404)
+})
+
+test('crear encuestas requiere sesion y datos validos', async () => {
+    let body = {
+        titulo: 'Almuerzo',
+        preguntas: [
+            { tipo: 'texto', texto: '¿Qué mejorarías?' },
+            { tipo: 'opciones', texto: '¿Venís?', opciones: ['Sí', 'No'] },
+            { tipo: 'multiple', texto: '¿Qué días?', opciones: ['Lunes', 'Martes', 'Jueves'] }
+        ]
+    }
+    assert.equal((await pedir('POST', '/encuestas', { body })).status, 401)
+    assert.equal((await pedir('POST', '/encuestas', { token: ana + 'x', body })).status, 401)
+    assert.equal((await pedir('POST', '/encuestas', { token: ana, body: { titulo: 'x', preguntas: [] } })).status, 400)
+    assert.equal((await pedir('POST', '/encuestas', { token: ana, body: { titulo: 'x', preguntas: [{ tipo: 'opciones', texto: 'y', opciones: ['a'] }] } })).status, 400)
+    let creada = await pedir('POST', '/encuestas', { token: ana, body })
+    assert.equal(creada.status, 201)
+    encuesta = creada.response
+})
+
+let responder = (valores) => pedir('POST', '/responder/' + encuesta._id, {
+    body: { respuestas: valores.map((respuesta, i) => ({ pregunta: encuesta.preguntas[i]._id, respuesta })) }
+})
+
+test('responder sin cuenta y ver resultados', async () => {
+    let publica = await pedir('GET', '/responder/' + encuesta._id)
+    assert.equal(publica.response.preguntas.length, 3)
+    assert.equal(publica.response.creador, undefined)
+
+    assert.equal((await responder(['Nada', 'Sí', ['Lunes', 'Jueves']])).status, 201)
+    assert.equal((await responder(['Precio', 'Sí', ['Lunes']])).status, 201)
+    assert.equal((await responder(['Nada', 'Sí'])).status, 400)
+    assert.equal((await responder(['Nada', 'Quizás', ['Lunes']])).status, 400)
+    assert.equal((await responder(['Nada', 'Sí', ['Lunes', 'Lunes']])).status, 400)
+    assert.equal((await responder(['  ', 'Sí', ['Lunes']])).status, 400)
+
+    let { response } = await pedir('GET', `/encuestas/${encuesta._id}/resultados`, { token: ana })
+    assert.equal(response.total, 2)
+    assert.deepEqual(response.resultados[0].textos.sort(), ['Nada', 'Precio'])
+    assert.deepEqual(response.resultados[1].conteo.map(c => c.total), [2, 0])
+    assert.deepEqual(response.resultados[2].conteo.map(c => c.total), [2, 0, 1])
+    assert.equal((await pedir('GET', '/encuestas', { token: ana })).response[0].total, 2)
+})
+
+test('nadie accede a encuestas ajenas', async () => {
+    let ruta = '/encuestas/' + encuesta._id
+    assert.deepEqual((await pedir('GET', '/encuestas', { token: beto })).response, [])
+    assert.equal((await pedir('GET', ruta + '/resultados', { token: beto })).status, 404)
+    assert.equal((await pedir('PATCH', ruta, { token: beto, body: { activa: false } })).status, 404)
+    assert.equal((await pedir('DELETE', ruta, { token: beto })).status, 404)
+})
+
+test('cerrar y eliminar', async () => {
+    let ruta = '/encuestas/' + encuesta._id
+    assert.equal((await pedir('PATCH', ruta, { token: ana, body: { activa: false } })).status, 200)
+    assert.equal((await pedir('GET', '/responder/' + encuesta._id)).status, 404)
+    assert.equal((await responder(['Nada', 'Sí', ['Lunes']])).status, 404)
+    assert.equal((await pedir('DELETE', ruta, { token: ana })).status, 200)
+    assert.equal(await mongoose.model('respuestas').countDocuments(), 0)
+    assert.equal((await pedir('GET', '/responder/no-es-un-id')).status, 404)
+})
+
+test('limita los intentos de login', async () => {
+    let estados = []
+    for (let i = 0; i < 31; i++) estados.push((await pedir('POST', '/auth/login', { body: { email: 'x@x.com', password: 'x' } })).status)
+    assert.equal(estados.at(-1), 429)
+})

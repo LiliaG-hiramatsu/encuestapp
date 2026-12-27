@@ -1,19 +1,16 @@
-import express from 'express';
-import usuarioRouter from './usuarios.js'
+import { Router } from 'express';
 import authRouter from './auth.js'
-//import encuestaRouter from './encuestas.js'
-//import respuestaRouter from './respuestas.js'
+import encuestaRouter from './encuestas.js'
+import respuestaRouter from './respuestas.js'
+import baseConectada from '../middlewares/baseConectada.js'
 
-let router = express.Router();
+let router = Router();
 
-/* GET home page. */
-router.get('/', function(req, res, next) {
-  res.render('index', { title: 'Index' });
-});
+router.get('/salud', (req, res) => res.json({ success: true, message: 'ok', response: null }))
 
-router.use('/usuarios', usuarioRouter)
-//router.use('/encuestas', encuestaRouter)
-//router.use('/respuestas', respuestaRouter)
+router.use(baseConectada)
 router.use('/auth', authRouter)
+router.use('/encuestas', encuestaRouter)
+router.use('/responder', respuestaRouter)
 
 export default router

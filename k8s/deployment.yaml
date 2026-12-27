@@ -23,3 +23,8 @@ spec:
                 secretKeyRef:
                   name: miapp-secret
                   key: MONGO_URI
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: miapp-secret
+                  key: SECRET_KEY

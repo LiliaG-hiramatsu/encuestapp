@@ -1,9 +1,9 @@
-import { hashSync } from 'bcrypt'
+import { hash } from 'bcrypt'
 
-export default (req, res, next) => {
+// guarda la contraseña cifrada, nunca el texto original
+export default async (req, res, next) => {
     try {
-        let hashPassword = hashSync(req.body.password, 10)
-        req.body.password = hashPassword
+        req.body.password = await hash(req.body.password, 10)
         return next()
     } catch (error) {
         return next(error)

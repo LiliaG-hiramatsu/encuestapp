@@ -1,17 +1,15 @@
 import Usuario from '../models/Usuario.js'
 
-export default async(req, res, next) => {
+export default async (req, res, next) => {
     try {
-        let one = await Usuario.findOne({email: req.body.email})
-        if (one) {
-            return res.status(400).json({
+        if (await Usuario.exists({ email: req.body.email })) {
+            return res.status(409).json({
                 success: false,
-                message: 'El usuario ya existe',
-                response: one._id
+                message: 'Ya existe una cuenta con ese correo',
+                response: null
             })
-        } else {
-            return next()
         }
+        return next()
     } catch (error) {
         return next(error)
     }
