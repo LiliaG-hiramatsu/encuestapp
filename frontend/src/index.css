@@ -1,20 +1,49 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+/* colores tomados del logo */
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-tinta: #0c3357;
+  --color-verde: #1a776d;
+  --color-verde-oscuro: #125c54;
+  --color-verde-claro: #e2f3f0;
+  --color-naranja: #f7981d;
+  --color-gris: #51677a;
+  --color-borde: #d5e0e7;
+  --color-fondo: #f3f7f9;
+}
+
+@layer base {
+  body { @apply bg-fondo font-sans text-tinta antialiased; }
+  h1, h2, h3 { @apply text-balance; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-verde; }
+}
 
 @layer components {
   .campo {
-    @apply w-full rounded border border-gray-400 bg-white px-3 py-2 disabled:bg-gray-100 disabled:text-gray-600;
+    @apply w-full rounded-lg border border-[#8299a9] bg-white px-3.5 py-2.5 text-base font-normal text-tinta transition-colors placeholder:text-gris hover:border-tinta focus:border-verde focus:outline-2 focus:outline-offset-0 focus:outline-verde/30 disabled:border-borde disabled:bg-fondo disabled:text-gris;
   }
+
+  .etiqueta { @apply block text-sm font-semibold; }
 
   .boton {
-    @apply inline-block cursor-pointer rounded px-4 py-2 text-center font-medium disabled:cursor-wait disabled:opacity-60;
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg border border-transparent px-4 py-2.5 text-center font-semibold transition-colors disabled:cursor-wait disabled:opacity-60;
   }
 
-  .azul { @apply bg-blue-700 text-white hover:bg-blue-800; }
-  .verde { @apply bg-green-700 text-white hover:bg-green-800; }
-  .claro { @apply bg-blue-100 text-blue-900 hover:bg-blue-200; }
+  .principal { @apply bg-verde text-white hover:bg-verde-oscuro; }
+  .secundario { @apply border-borde bg-white text-tinta hover:border-tinta; }
   .rojo { @apply text-red-700 hover:bg-red-50; }
 
+  .enlace { @apply font-semibold text-verde underline-offset-4 hover:underline; }
+  .titulo { @apply text-3xl font-bold tracking-tight wrap-anywhere sm:text-4xl; }
+  .pagina { @apply mx-auto max-w-2xl; }
+
   .tarjeta {
-    @apply rounded bg-white p-6 shadow sm:p-8;
+    @apply rounded-2xl border border-borde bg-white p-5 sm:p-7;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

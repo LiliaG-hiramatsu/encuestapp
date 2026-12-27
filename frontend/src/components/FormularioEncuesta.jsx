@@ -46,29 +46,35 @@ export default function FormularioEncuesta({ encabezado, inicial = VACIA, pregun
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <h1 className="text-3xl font-bold text-blue-900">{encabezado}</h1>
+    <form onSubmit={handleSubmit} className="pagina space-y-5">
+      <h1 className="titulo mb-6">{encabezado}</h1>
       <div className="tarjeta space-y-4">
-        <label className="block">Título
-          <input className="campo mt-1" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} required />
+        <label className="etiqueta">Título
+          <input className="campo mt-1.5" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} required />
         </label>
-        <label className="block">Descripción (opcional)
-          <textarea className="campo mt-1" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={500} rows={2} />
+        <label className="etiqueta">Descripción (opcional)
+          <textarea className="campo mt-1.5" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={500} rows={2} />
         </label>
       </div>
 
       {preguntasFijas && (
-        <p className="rounded bg-blue-100 p-3 text-blue-900">Esta encuesta ya tiene respuestas, por eso solo podés cambiar el título y la descripción.</p>
+        <p className="rounded-lg bg-verde-claro px-4 py-3 text-verde-oscuro">Esta encuesta ya tiene respuestas, por eso solo podés cambiar el título y la descripción.</p>
       )}
 
       {preguntas.map((p, i) => (
         <fieldset key={p.id} disabled={preguntasFijas} className="tarjeta space-y-4">
           <legend className="sr-only">Pregunta {i + 1}</legend>
-          <label className="block">Pregunta {i + 1}
-            <input className="campo mt-1" value={p.texto} onChange={(e) => cambiar(p.id, { texto: e.target.value })} maxLength={300} required />
-          </label>
-          <label className="block">Tipo de respuesta
-            <select className="campo mt-1" value={p.tipo} onChange={(e) => cambiar(p.id, { tipo: e.target.value })}>
+          <div>
+            <div className="mb-1.5 flex min-h-8 items-center justify-between gap-3">
+              <label htmlFor={`pregunta-${p.id}`} className="text-lg font-bold">Pregunta {i + 1}</label>
+              {!preguntasFijas && preguntas.length > 1 && (
+                <button type="button" className="boton rojo -mr-3 px-3 py-1 text-sm" aria-label={`Quitar pregunta ${i + 1}`} onClick={() => setPreguntas(preguntas.filter(({ id }) => id !== p.id))}>Quitar</button>
+              )}
+            </div>
+            <input id={`pregunta-${p.id}`} className="campo" value={p.texto} onChange={(e) => cambiar(p.id, { texto: e.target.value })} maxLength={300} required />
+          </div>
+          <label className="etiqueta">Tipo de respuesta
+            <select className="campo mt-1.5" value={p.tipo} onChange={(e) => cambiar(p.id, { tipo: e.target.value })}>
               {Object.entries(TIPOS).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
             </select>
           </label>
@@ -91,20 +97,20 @@ export default function FormularioEncuesta({ encabezado, inicial = VACIA, pregun
                 </div>
               ))}
               {!preguntasFijas && p.opciones.length < 20 && (
-                <button type="button" className="boton claro" onClick={() => cambiar(p.id, { opciones: [...p.opciones, ''] })}>Agregar opción</button>
+                <button type="button" className="boton secundario" onClick={() => cambiar(p.id, { opciones: [...p.opciones, ''] })}>Agregar opción</button>
               )}
             </div>
-          )}
-          {!preguntasFijas && preguntas.length > 1 && (
-            <button type="button" className="boton rojo" onClick={() => setPreguntas(preguntas.filter(({ id }) => id !== p.id))}>Quitar pregunta</button>
           )}
         </fieldset>
       ))}
 
+      {!preguntasFijas && preguntas.length < 30 && (
+        <button type="button" className="w-full cursor-pointer rounded-2xl border-2 border-dashed border-[#a9bcc8] px-4 py-5 font-semibold text-verde transition-colors hover:border-verde hover:bg-verde-claro" onClick={agregar}>Agregar pregunta</button>
+      )}
+
       <Aviso>{error}</Aviso>
-      <div className="flex flex-wrap gap-3">
-        {!preguntasFijas && preguntas.length < 30 && <button type="button" className="boton claro" onClick={agregar}>Agregar pregunta</button>}
-        <button className="boton verde" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar encuesta'}</button>
+      <div className="flex justify-end">
+        <button className="boton principal w-full px-6 py-3 text-lg sm:w-auto" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar encuesta'}</button>
       </div>
     </form>
   );

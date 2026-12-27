@@ -26,22 +26,23 @@ function Login() {
   }
 
   return (
-    <div className="tarjeta mx-auto max-w-sm">
-      <h1 className="mb-4 text-2xl font-semibold">Iniciar sesión</h1>
+    <div className="tarjeta mx-auto max-w-md">
+      <img src="/EncuestappIcon.png" alt="" className="mb-4 h-14 w-auto" />
+      <h1 className="mb-6 text-3xl font-bold tracking-tight">Iniciar sesión</h1>
       {state?.registrado && !error && (
-        <p role="status" className="mb-4 rounded bg-green-50 p-3 text-green-800">Tu cuenta está lista. Ya podés entrar.</p>
+        <p role="status" className="mb-4 rounded-lg bg-verde-claro px-4 py-3 text-verde-oscuro">Tu cuenta está lista. Ya podés entrar.</p>
       )}
       <Aviso>{error}</Aviso>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <label className="block">Correo
-          <input className="campo mt-1" type="email" name="email" autoComplete="email" required />
+        <label className="etiqueta">Correo
+          <input className="campo mt-1.5" type="email" name="email" autoComplete="email" required />
         </label>
-        <label className="block">Contraseña
-          <input className="campo mt-1" type="password" name="password" autoComplete="current-password" required />
+        <label className="etiqueta">Contraseña
+          <input className="campo mt-1.5" type="password" name="password" autoComplete="current-password" required />
         </label>
-        <button className="boton azul w-full" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+        <button className="boton principal w-full" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
       </form>
-      <p className="mt-4">¿No tenés cuenta? <Link to="/register" className="text-blue-700 underline">Registrate</Link></p>
+      <p className="mt-6 text-gris">¿No tenés cuenta? <Link to="/register" className="enlace">Registrate</Link></p>
     </div>
   );
 }

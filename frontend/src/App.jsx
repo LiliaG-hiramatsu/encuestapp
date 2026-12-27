@@ -27,7 +27,7 @@ function App() {
             <Route path="/encuestas/:id/editar" element={<EditarEncuesta />} />
             <Route path="/crear" element={<CrearEncuesta />} />
           </Route>
-          <Route path="*" element={<p className="tarjeta">Esta página no existe.</p>} />
+          <Route path="*" element={<p className="tarjeta pagina">Esta página no existe.</p>} />
         </Route>
       </Routes>
     </BrowserRouter>

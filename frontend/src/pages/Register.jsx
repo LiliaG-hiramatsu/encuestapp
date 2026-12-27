@@ -27,28 +27,31 @@ function Register() {
   }
 
   return (
-    <div className="tarjeta mx-auto max-w-sm">
-      <h1 className="mb-4 text-2xl font-semibold">Crear cuenta</h1>
+    <div className="tarjeta mx-auto max-w-md">
+      <img src="/EncuestappIcon.png" alt="" className="mb-4 h-14 w-auto" />
+      <h1 className="mb-6 text-3xl font-bold tracking-tight">Crear cuenta</h1>
       <Aviso>{error}</Aviso>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <label className="block">Nombre
-          <input className="campo mt-1" name="nombre" autoComplete="given-name" minLength={2} maxLength={40} required />
+        <div className="grid gap-4 sm:grid-cols-2">
+        <label className="etiqueta">Nombre
+          <input className="campo mt-1.5" name="nombre" autoComplete="given-name" minLength={2} maxLength={40} required />
         </label>
-        <label className="block">Apellido
-          <input className="campo mt-1" name="apellido" autoComplete="family-name" minLength={2} maxLength={40} required />
+        <label className="etiqueta">Apellido
+          <input className="campo mt-1.5" name="apellido" autoComplete="family-name" minLength={2} maxLength={40} required />
         </label>
-        <label className="block">Correo
-          <input className="campo mt-1" type="email" name="email" autoComplete="email" maxLength={100} required />
+        </div>
+        <label className="etiqueta">Correo
+          <input className="campo mt-1.5" type="email" name="email" autoComplete="email" maxLength={100} required />
         </label>
-        <label className="block">Contraseña (8 caracteres o más)
-          <input className="campo mt-1" type="password" name="password" autoComplete="new-password" minLength={8} maxLength={72} required />
+        <label className="etiqueta">Contraseña (8 caracteres o más)
+          <input className="campo mt-1.5" type="password" name="password" autoComplete="new-password" minLength={8} maxLength={72} required />
         </label>
-        <label className="block">Repetir contraseña
-          <input className="campo mt-1" type="password" name="confirmPassword" autoComplete="new-password" required />
+        <label className="etiqueta">Repetir contraseña
+          <input className="campo mt-1.5" type="password" name="confirmPassword" autoComplete="new-password" required />
         </label>
-        <button className="boton verde w-full" disabled={enviando}>{enviando ? 'Creando…' : 'Registrarme'}</button>
+        <button className="boton principal w-full" disabled={enviando}>{enviando ? 'Creando…' : 'Registrarme'}</button>
       </form>
-      <p className="mt-4">¿Ya tenés cuenta? <Link to="/login" className="text-blue-700 underline">Iniciá sesión</Link></p>
+      <p className="mt-6 text-gris">¿Ya tenés cuenta? <Link to="/login" className="enlace">Iniciá sesión</Link></p>
     </div>
   );
 }

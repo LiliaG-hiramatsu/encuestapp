@@ -18,8 +18,8 @@ export default function EditarEncuesta() {
   if (!encuesta) return error ? <Aviso>{error}</Aviso> : <p>Cargando…</p>;
 
   return (
-    <div className="space-y-5">
-      <Link to={`/encuestas/${id}`} className="text-blue-700 underline">Volver sin guardar</Link>
+    <div className="pagina space-y-3">
+      <Link to={`/encuestas/${id}`} className="enlace">Volver sin guardar</Link>
       <FormularioEncuesta
         encabezado="Editar encuesta"
         inicial={{ titulo: encuesta.titulo, descripcion: encuesta.descripcion, preguntas: encuesta.resultados }}
