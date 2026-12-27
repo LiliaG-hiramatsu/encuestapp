@@ -10,12 +10,15 @@ export default async (req, res, next) => {
         }
         let recibidas = await Respuesta.find({ encuesta: encuesta._id }).sort('-fecha').lean()
         let resultados = encuesta.preguntas.map(pregunta => {
-            let valores = recibidas.flatMap(({ respuestas }) =>
-                respuestas.find(item => item.pregunta.equals(pregunta._id))?.respuesta ?? [])
+            // no todos responden todo: hay preguntas opcionales y otras que dependen de una respuesta anterior
+            let propias = recibidas.flatMap(({ respuestas }) => respuestas.filter(item => item.pregunta.equals(pregunta._id)))
+            let valores = propias.flatMap(({ respuesta }) => respuesta)
+            let respondieron = propias.length
             return pregunta.tipo === 'texto'
-                ? { ...pregunta, textos: valores }
+                ? { ...pregunta, respondieron, textos: valores }
                 : {
                     ...pregunta,
+                    respondieron,
                     conteo: pregunta.opciones.map(opcion => ({
                         opcion,
                         total: valores.filter(valor => valor === opcion).length

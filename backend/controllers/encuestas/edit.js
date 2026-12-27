@@ -1,7 +1,8 @@
 import Encuesta from "../../models/Encuesta.js";
 import Respuesta from "../../models/Respuesta.js";
 
-let contenido = (preguntas) => JSON.stringify(preguntas.map(({ tipo, texto, opciones }) => [tipo, texto, opciones]))
+let contenido = (preguntas) => JSON.stringify(preguntas.map(({ tipo, texto, opciones, opcional, condicion }) =>
+    [tipo, texto, opciones, Boolean(opcional), condicion?.pregunta, condicion?.opcion]))
 
 // edita el contenido. Con respuestas recibidas, las preguntas ya no pueden cambiar para no invalidarlas
 export default async (req, res, next) => {

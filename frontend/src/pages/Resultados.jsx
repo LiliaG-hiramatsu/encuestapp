@@ -77,7 +77,13 @@ export default function Resultados() {
       <h2 className="pt-5 text-2xl font-bold tracking-tight">{encuesta.total} {encuesta.total === 1 ? 'respuesta' : 'respuestas'}</h2>
       {encuesta.resultados.map((p) => (
         <section key={p._id} className="tarjeta">
-          <h3 className="mb-5 text-xl font-bold wrap-anywhere">{p.texto}</h3>
+          <div className="mb-5">
+            <h3 className="text-xl font-bold wrap-anywhere">{p.texto}</h3>
+            {p.condicion && (
+              <p className="mt-1 text-gris wrap-anywhere">Solo si respondieron “{p.condicion.opcion}” en “{encuesta.resultados[p.condicion.pregunta].texto}”</p>
+            )}
+            {p.respondieron < encuesta.total && <p className="mt-1 text-gris">Respondieron {p.respondieron} de {encuesta.total}</p>}
+          </div>
           {p.textos?.length === 0 && <p className="text-gris">Sin respuestas todavía.</p>}
           {p.textos?.length > 0 && (
             <ul className="max-h-80 space-y-2 overflow-y-auto">
@@ -87,7 +93,7 @@ export default function Resultados() {
           {p.conteo && (
             <div className="space-y-4">
               {p.conteo.map(({ opcion, total }) => (
-                <Barra key={opcion} opcion={opcion} detalle={String(total)} porcentaje={encuesta.total ? Math.round((total / encuesta.total) * 100) : 0} />
+                <Barra key={opcion} opcion={opcion} detalle={String(total)} porcentaje={p.respondieron ? Math.round((total / p.respondieron) * 100) : 0} />
               ))}
             </div>
           )}

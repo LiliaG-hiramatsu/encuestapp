@@ -135,6 +135,45 @@ test('editar con respuestas solo permite cambiar titulo y descripcion', async ()
     assert.deepEqual(response.resultados[1].conteo.map(c => c.total), [2, 0])
 })
 
+test('preguntas opcionales y caminos segun la respuesta', async () => {
+    let preguntas = [
+        { tipo: 'opciones', texto: '¿Venís?', opciones: ['Sí', 'No'] },
+        { tipo: 'opciones', texto: '¿Cómo?', opciones: ['Auto', 'Tren'], condicion: { pregunta: 0, opcion: 'Sí' } },
+        { tipo: 'texto', texto: '¿Patente?', condicion: { pregunta: 1, opcion: 'Auto' } },
+        { tipo: 'texto', texto: '¿Por qué no?', condicion: { pregunta: 0, opcion: 'No' } },
+        { tipo: 'multiple', texto: '¿Días?', opciones: ['Lunes', 'Martes'], opcional: true }
+    ]
+    let crear = (preguntas) => pedir('POST', '/encuestas', { token: ana, body: { titulo: 'Caminos', preguntas } })
+    let conCondicion = (condicion) => crear([preguntas[0], { ...preguntas[1], condicion }, preguntas[4]])
+    assert.equal((await conCondicion({ pregunta: 0, opcion: 'Quizás' })).message, 'Revisá cuándo se muestra la pregunta 2')
+    assert.equal((await conCondicion({ pregunta: 1, opcion: 'Auto' })).status, 400)
+    assert.equal((await conCondicion({ pregunta: 9, opcion: 'Sí' })).status, 400)
+    assert.equal((await crear([preguntas[4], { ...preguntas[1], condicion: { pregunta: 0, opcion: 'Lunes' } }])).status, 400)
+
+    let { status, response: creada } = await crear(preguntas)
+    assert.equal(status, 201)
+    let enviar = async (valores) => (await pedir('POST', '/responder/' + creada._id, {
+        body: { respuestas: Object.entries(valores).map(([i, respuesta]) => ({ pregunta: creada.preguntas[i]._id, respuesta })) }
+    })).status
+    assert.equal(await enviar({ 0: 'Sí' }), 400)
+    assert.equal(await enviar({ 0: 'Sí', 1: 'Auto' }), 400)
+    assert.equal(await enviar({ 0: 'No', 3: '' }), 400)
+    assert.equal(await enviar({ 0: 'No', 3: 'Viajo', 4: ['Domingo'] }), 400)
+    assert.equal(await enviar({ 0: 'Sí', 1: 'Auto', 2: 'AB123CD', 4: ['Lunes'] }), 201)
+    assert.equal(await enviar({ 0: 'Sí', 1: 'Tren', 4: [] }), 201)
+    // lo que llega de un camino que no corresponde se descarta, tambien si depende de otra pregunta oculta
+    assert.equal(await enviar({ 0: 'No', 1: 'Auto', 2: 'colada', 3: 'Viajo' }), 201)
+
+    let { resultados } = (await pedir('GET', `/encuestas/${creada._id}/resultados`, { token: ana })).response
+    assert.deepEqual(resultados.map(r => r.respondieron), [3, 2, 1, 1, 1])
+    assert.deepEqual(resultados[2].textos, ['AB123CD'])
+
+    let editar = (preguntas) => pedir('PUT', '/encuestas/' + creada._id, { token: ana, body: { titulo: 'Caminos 2', preguntas } })
+    assert.equal((await editar(preguntas)).status, 200)
+    assert.equal((await editar(preguntas.map(p => ({ ...p, opcional: true })))).status, 409)
+    assert.equal((await pedir('DELETE', '/encuestas/' + creada._id, { token: ana })).status, 200)
+})
+
 test('nadie accede a encuestas ajenas', async () => {
     let ruta = '/encuestas/' + encuesta._id
     assert.deepEqual((await pedir('GET', '/encuestas', { token: beto })).response, [])
