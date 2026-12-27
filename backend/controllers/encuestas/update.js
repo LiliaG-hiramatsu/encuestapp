@@ -1,6 +1,6 @@
 import Encuesta from "../../models/Encuesta.js";
 
-// abre o cierra una encuesta. Las preguntas no se editan para no invalidar respuestas ya recibidas
+// abre o cierra una encuesta
 export default async (req, res, next) => {
     try {
         let encuesta = await Encuesta.findOneAndUpdate(

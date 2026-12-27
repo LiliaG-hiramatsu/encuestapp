@@ -85,6 +85,22 @@ test('crear encuestas requiere sesion y datos validos', async () => {
     encuesta = creada.response
 })
 
+test('editar sin respuestas permite cambiar las preguntas', async () => {
+    let ruta = '/encuestas/' + encuesta._id
+    let { titulo, preguntas } = encuesta
+    let limpias = preguntas.map(({ tipo, texto, opciones }) => ({ tipo, texto, opciones }))
+    let soloTitulo = await pedir('PUT', ruta, { token: ana, body: { titulo: 'Cena', descripcion: 'Viernes', preguntas: limpias } })
+    assert.equal(soloTitulo.status, 200)
+    assert.equal(soloTitulo.response.titulo, 'Cena')
+    assert.deepEqual(soloTitulo.response.preguntas, preguntas)
+
+    let menos = await pedir('PUT', ruta, { token: ana, body: { titulo, preguntas: limpias.slice(0, 1) } })
+    assert.equal(menos.response.preguntas.length, 1)
+    assert.equal((await pedir('PUT', ruta, { token: ana, body: { titulo, preguntas: [] } })).status, 400)
+    encuesta = (await pedir('PUT', ruta, { token: ana, body: { titulo, preguntas: limpias } })).response
+    assert.equal(encuesta.preguntas.length, 3)
+})
+
 let responder = (valores) => pedir('POST', '/responder/' + encuesta._id, {
     body: { respuestas: valores.map((respuesta, i) => ({ pregunta: encuesta.preguntas[i]._id, respuesta })) }
 })
@@ -109,11 +125,22 @@ test('responder sin cuenta y ver resultados', async () => {
     assert.equal((await pedir('GET', '/encuestas', { token: ana })).response[0].total, 2)
 })
 
+test('editar con respuestas solo permite cambiar titulo y descripcion', async () => {
+    let ruta = '/encuestas/' + encuesta._id
+    let preguntas = encuesta.preguntas.map(({ tipo, texto, opciones }) => ({ tipo, texto, opciones }))
+    assert.equal((await pedir('PUT', ruta, { token: ana, body: { titulo: 'x', preguntas: preguntas.slice(1) } })).status, 409)
+    assert.equal((await pedir('PUT', ruta, { token: ana, body: { titulo: 'Merienda', preguntas } })).status, 200)
+    let { response } = await pedir('GET', ruta + '/resultados', { token: ana })
+    assert.equal(response.titulo, 'Merienda')
+    assert.deepEqual(response.resultados[1].conteo.map(c => c.total), [2, 0])
+})
+
 test('nadie accede a encuestas ajenas', async () => {
     let ruta = '/encuestas/' + encuesta._id
     assert.deepEqual((await pedir('GET', '/encuestas', { token: beto })).response, [])
     assert.equal((await pedir('GET', ruta + '/resultados', { token: beto })).status, 404)
     assert.equal((await pedir('PATCH', ruta, { token: beto, body: { activa: false } })).status, 404)
+    assert.equal((await pedir('PUT', ruta, { token: beto, body: { titulo: 'x', preguntas: [{ tipo: 'texto', texto: 'y' }] } })).status, 404)
     assert.equal((await pedir('DELETE', ruta, { token: beto })).status, 404)
 })
 

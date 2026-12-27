@@ -62,6 +62,7 @@ export default function Resultados() {
           </div>
         ) : <p>La encuesta está cerrada y no recibe respuestas.</p>}
         <div className="flex flex-wrap gap-3">
+          <Link to={`/encuestas/${id}/editar`} className="boton claro">Editar</Link>
           <button type="button" className="boton claro" onClick={cambiarEstado}>{encuesta.activa ? 'Cerrar encuesta' : 'Volver a abrir'}</button>
           <button type="button" className="boton rojo" onClick={eliminar}>Eliminar</button>
         </div>

@@ -2,7 +2,7 @@
 
 @layer components {
   .campo {
-    @apply w-full rounded border border-gray-400 bg-white px-3 py-2;
+    @apply w-full rounded border border-gray-400 bg-white px-3 py-2 disabled:bg-gray-100 disabled:text-gray-600;
   }
 
   .boton {
