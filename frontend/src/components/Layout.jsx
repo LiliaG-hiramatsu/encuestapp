@@ -35,8 +35,8 @@ export default function Layout() {
       <main className="mx-auto w-full max-w-5xl grow px-4 py-8 sm:py-12">
         <Outlet />
       </main>
-      <footer className="border-t border-borde px-4 py-6 text-center text-sm text-gris">
-        Proyecto universitario desarrollado en equipo
+      <footer className="border-t border-borde px-4 py-6 text-center text-sm text-balance text-gris">
+        Proyecto colaborativo de la cátedra Computación en la Nube de la Tecnicatura Universitaria en Desarrollo de Software
       </footer>
     </div>
   );
